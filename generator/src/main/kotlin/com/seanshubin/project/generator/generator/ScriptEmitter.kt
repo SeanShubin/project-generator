@@ -1,6 +1,7 @@
 package com.seanshubin.project.generator.generator
 
 import com.seanshubin.project.generator.commands.Command
+import com.seanshubin.project.generator.commands.CreateDirectory
 import com.seanshubin.project.generator.commands.WriteTextFile
 import java.nio.file.Path
 
@@ -16,7 +17,7 @@ class ScriptEmitter(
     private val baseDirectory: Path,
     private val resourceDirectory: String
 ) {
-    fun scriptsDirectory(): Command = com.seanshubin.project.generator.commands.CreateDirectory(scriptsPath())
+    fun scriptsDirectory(): Command = CreateDirectory(scriptsPath())
 
     fun script(scriptName: String, replacements: Map<String, String> = emptyMap()): Command {
         val content = substitute(loadResource(scriptName), replacements)

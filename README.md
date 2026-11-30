@@ -13,7 +13,7 @@ Two tools for working with Maven multi-module Kotlin projects:
 - Automatic module dependency management
 - Entry point configuration with jar packaging
 - Source dependency copying from other projects
-- Publishing configuration (Maven Central)
+- Publishing configuration (Maven Central, or any Maven repository such as Nexus)
 
 ### Project Replication
 - Clone an entire project tree into a new package prefix
@@ -114,6 +114,19 @@ In this example, `integration-test` depends on `domain` at test scope because th
   - Use for utility libraries and reusable components
   - Leave empty for leaf applications
 - **versionOverrides**: Optional - override dependency versions
+- **deployTarget**: Optional - where `mvn deploy` publishes. Absent (or `null`) means Maven Central. An object names a Maven repository instead:
+  ```json
+  "deployTarget": {
+    "id": "nexus.example.com",
+    "releasesUrl": "https://nexus.example.com/repository/maven-releases",
+    "snapshotsUrl": "https://nexus.example.com/repository/maven-snapshots"
+  }
+  ```
+  - **Maven Central:** the parent pom gets the central-publishing plugin and the `stage` profile, which signs artifacts and builds javadoc.
+  - **Repository:** the parent pom instead gets `distributionManagement`, and the Central parts are left out. The central-publishing plugin installs itself as a build extension that disables `maven-deploy-plugin`, so a pom containing it can't deploy anywhere else.
+  - `id` must match a `<server>` in `settings.xml` that holds the credentials. Maven deploys `-SNAPSHOT` versions to `snapshotsUrl` and all other versions to `releasesUrl`.
+  - All three fields are required, and none gets a default: a made-up URL would only fail later, at deploy time.
+  - Combining a repository with `publishToMavenCentral: true` is an error.
 
 ### Internal Dependencies with Scope
 
@@ -260,7 +273,12 @@ If no arguments are provided, uses `replication-spec.json` from the current dire
   "sourceDirectory": "/path/to/source-project",
   "newPrefix": ["com", "example"],
   "generateCodeStructure": false,
-  "verbatimPaths": ["path/to/file/to/copy/unchanged"]
+  "verbatimPaths": ["path/to/file/to/copy/unchanged"],
+  "deployTarget": {
+    "id": "nexus.example.com",
+    "releasesUrl": "https://nexus.example.com/repository/maven-releases",
+    "snapshotsUrl": "https://nexus.example.com/repository/maven-snapshots"
+  }
 }
 ```
 
@@ -269,6 +287,7 @@ If no arguments are provided, uses `replication-spec.json` from the current dire
 - **newPrefix**: Package prefix for the cloned project (replaces the source project's prefix)
 - **generateCodeStructure**: Optional — overrides the `generateCodeStructure` flag in the copied `project-specification.json`
 - **verbatimPaths**: Optional — list of paths to copy byte-for-byte without any text transformation
+- **deployTarget**: Optional — replaces `deployTarget` in the copied `project-specification.json` (same format as the project field; `null` means Maven Central), so the replica's regenerated poms deploy somewhere other than the source project's do. For example, a project published to Maven Central can be replicated into a company namespace and deployed to a company Nexus.
 
 ### Example
 To clone `../my-template` into a new package namespace:

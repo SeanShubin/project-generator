@@ -24,6 +24,7 @@ class ReplicatorImpl(
         val textReplacements = listOf(oldDot to newDot, oldSlash to newSlash)
         val generateCodeStructure = spec.generateCodeStructure ?: sourceProject.generateCodeStructure
         val developerOverride = spec.developer
+        val deployTargetOverride = spec.deployTarget
 
         val gitIgnoreFilter = loadGitIgnoreFilter(spec.sourceDirectory)
 
@@ -40,7 +41,8 @@ class ReplicatorImpl(
                 val targetPath = destination.resolve(transformedRelative)
                 commandsFor(
                     sourcePath, targetPath, relative, textReplacements,
-                    listOf(transformation), spec.newPrefix, generateCodeStructure, developerOverride
+                    listOf(transformation), spec.newPrefix, generateCodeStructure, developerOverride,
+                    deployTargetOverride
                 ).stream()
             }
             .toList()
@@ -60,7 +62,8 @@ class ReplicatorImpl(
         transformations: List<PackageTransformation>,
         newPrefix: List<String>,
         generateCodeStructure: Boolean,
-        developerOverride: Any?
+        developerOverride: Any?,
+        deployTargetOverride: Any?
     ): List<Command> {
         return when (fileClassifier.classify(relativePath)) {
             FileClass.Skip -> emptyList()
@@ -72,6 +75,9 @@ class ReplicatorImpl(
                     cmds += SetJsonConfig(targetPath, generateCodeStructure, listOf("generateCodeStructure"))
                     if (developerOverride !== ReplicationSpec.DEVELOPER_ABSENT) {
                         cmds += SetJsonConfig(targetPath, developerOverride, listOf("developer"))
+                    }
+                    if (deployTargetOverride !== ReplicationSpec.DEPLOY_TARGET_ABSENT) {
+                        cmds += SetJsonConfig(targetPath, deployTargetOverride, listOf("deployTarget"))
                     }
                     cmds += SetJsonConfig(targetPath, emptyList<Any>(), listOf("sourceDependencies"))
                 }

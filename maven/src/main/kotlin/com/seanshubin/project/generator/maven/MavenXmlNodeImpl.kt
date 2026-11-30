@@ -1,6 +1,7 @@
 package com.seanshubin.project.generator.maven
 
 import com.seanshubin.project.generator.core.DependencySpec
+import com.seanshubin.project.generator.core.DeployTarget
 import com.seanshubin.project.generator.core.GroupArtifact
 import com.seanshubin.project.generator.core.GroupArtifactVersionScope
 import com.seanshubin.project.generator.core.GradlePluginSpec
@@ -32,7 +33,7 @@ class MavenXmlNodeImpl(private val versionLookup: VersionLookup) : MavenXmlNode 
             url(project)?.let { add(it) }
             developers(project)?.let { add(it) }
             scm(project)?.let { add(it) }
-            add(gradlePluginBuild())
+            add(gradlePluginBuild(project))
         }
     }
 
@@ -46,14 +47,14 @@ class MavenXmlNodeImpl(private val versionLookup: VersionLookup) : MavenXmlNode 
         )
     }
 
-    private fun gradlePluginBuild(): XmlNode {
-        val plugins = listOf(
-            skipKotlinPlugin(),
-            execMavenPlugin(),
-            skipInstallPlugin(),
-            skipDeployPlugin(),
-            skipCentralPublishingPlugin()
-        )
+    private fun gradlePluginBuild(project: Project): XmlNode {
+        val plugins = buildList {
+            add(skipKotlinPlugin())
+            add(execMavenPlugin())
+            add(skipInstallPlugin())
+            add(skipDeployPlugin())
+            if (project.deployTarget is DeployTarget.MavenCentral) add(skipCentralPublishingPlugin())
+        }
         return element("build", listOf(element("plugins", plugins)))
     }
 
@@ -203,7 +204,8 @@ class MavenXmlNodeImpl(private val versionLookup: VersionLookup) : MavenXmlNode 
             url(project)?.let { add(it) }
             developers(project)?.let { add(it) }
             scm(project)?.let { add(it) }
-            add(profiles(project))
+            distributionManagement(project)?.let { add(it) }
+            profiles(project)?.let { add(it) }
         }
     }
 
@@ -234,7 +236,7 @@ class MavenXmlNodeImpl(private val versionLookup: VersionLookup) : MavenXmlNode 
             add(sourcePlugin(project))
             jvmLanguageExtension(project)?.also { add(it) }
             if (project.generateCodeStructure) add(codeStructurePlugin(project))
-            add(centralPublishingPlugin(project))
+            if (project.deployTarget is DeployTarget.MavenCentral) add(centralPublishingPlugin(project))
         }
 
         val pluginsNode = element("plugins", pluginsNodeChildren)
@@ -582,7 +584,25 @@ class MavenXmlNodeImpl(private val versionLookup: VersionLookup) : MavenXmlNode 
         return element("scm", scmChildren)
     }
 
-    private fun profiles(project: Project): XmlNode {
+    private fun distributionManagement(project: Project): XmlNode? {
+        val target = project.deployTarget as? DeployTarget.Repository ?: return null
+        fun repository(elementName: String, url: String) = element(
+            elementName, listOf(
+                simpleElement("id", target.id),
+                simpleElement("url", url)
+            )
+        )
+        return element(
+            "distributionManagement", listOf(
+                repository("repository", target.releasesUrl),
+                repository("snapshotRepository", target.snapshotsUrl)
+            )
+        )
+    }
+
+    // The stage profile signs and documents artifacts, which Maven Central requires.
+    private fun profiles(project: Project): XmlNode? {
+        if (project.deployTarget !is DeployTarget.MavenCentral) return null
         val stagePlugins = listOf(
             gpgPlugin(project),
             documentationPlugin(project)

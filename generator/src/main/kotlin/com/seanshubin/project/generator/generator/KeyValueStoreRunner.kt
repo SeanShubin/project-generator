@@ -7,6 +7,7 @@ import com.seanshubin.project.generator.dynamic.json.loadBooleanOrDefault
 import com.seanshubin.project.generator.dynamic.json.loadListOrEmpty
 import com.seanshubin.project.generator.dynamic.json.loadMapOrEmpty
 import com.seanshubin.project.generator.dynamic.json.loadStringOrDefault
+import com.seanshubin.project.generator.source.DeployTargetLoader
 import java.nio.file.Path
 import java.nio.file.Paths
 
@@ -49,6 +50,7 @@ class KeyValueStoreRunner(
         val buildSystem: BuildSystem =
             BuildSystem.fromString(keyValueStore.loadStringOrDefault(listOf("buildSystem"), "maven"))
         val preset: Preset = Preset.fromString(keyValueStore.loadStringOrDefault(listOf("preset"), "none"))
+        val deployTarget: DeployTarget = DeployTargetLoader.load(keyValueStore)
         val project = Project(
             prefix,
             name,
@@ -69,7 +71,8 @@ class KeyValueStoreRunner(
             generateCodeStructure,
             publishToMavenCentral,
             buildSystem,
-            preset
+            preset,
+            deployTarget
         )
         val runner = createRunner(project, baseDirectory)
         runner.run()

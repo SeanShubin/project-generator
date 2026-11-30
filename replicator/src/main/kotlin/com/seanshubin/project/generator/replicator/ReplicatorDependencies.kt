@@ -45,7 +45,13 @@ class ReplicatorDependencies(
         if (keyValueStore.exists(listOf("developer")))
             keyValueStore.load(listOf("developer"))
         else ReplicationSpec.DEVELOPER_ABSENT
-    private val spec = ReplicationSpec(sourceDirectory, newPrefix, generateCodeStructureOverride, verbatimPaths, developerOverride)
+    private val deployTargetOverride: Any? =
+        if (keyValueStore.exists(listOf("deployTarget")))
+            keyValueStore.load(listOf("deployTarget"))
+        else ReplicationSpec.DEPLOY_TARGET_ABSENT
+    private val spec = ReplicationSpec(
+        sourceDirectory, newPrefix, generateCodeStructureOverride, verbatimPaths, developerOverride, deployTargetOverride
+    )
     private val keyValueStoreFactory: (Path) -> KeyValueStore = { path -> JsonFileKeyValueStore(files, path) }
     private val environment: Environment = EnvironmentImpl(
         files,

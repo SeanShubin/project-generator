@@ -87,6 +87,7 @@ class SourceProjectLoaderImpl(
         val publishToMavenCentral = keyStore.loadBooleanOrDefault(listOf("publishToMavenCentral"), false)
         val buildSystem = BuildSystem.fromString(keyStore.loadStringOrDefault(listOf("buildSystem"), "maven"))
         val preset = Preset.fromString(keyStore.loadStringOrDefault(listOf("preset"), "none"))
+        val deployTarget = DeployTargetLoader.load(keyStore)
 
         return Project(
             prefix,
@@ -108,7 +109,8 @@ class SourceProjectLoaderImpl(
             generateCodeStructure,
             publishToMavenCentral,
             buildSystem,
-            preset
+            preset,
+            deployTarget
         )
     }
 

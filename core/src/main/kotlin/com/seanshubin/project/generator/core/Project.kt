@@ -20,7 +20,8 @@ data class Project(
     val generateCodeStructure: Boolean = false, // whether to generate the code-structure maven plugin and config
     val publishToMavenCentral: Boolean = false, // when true, fails early if developer is missing
     val buildSystem: BuildSystem = BuildSystem.MAVEN, // which build system to emit, the axis that forks generation
-    val preset: Preset = Preset.NONE // optional extra generation layered on top of the build system
+    val preset: Preset = Preset.NONE, // optional extra generation layered on top of the build system
+    val deployTarget: DeployTarget = DeployTarget.MavenCentral // where mvn deploy publishes; Maven Central unless a repository is given
 )
 
 data class GradlePluginSpec(

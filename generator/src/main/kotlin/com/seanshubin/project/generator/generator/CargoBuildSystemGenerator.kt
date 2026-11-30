@@ -8,6 +8,7 @@ import com.seanshubin.project.generator.commands.CreateDirectory
 import com.seanshubin.project.generator.commands.CreateFileIfAbsent
 import com.seanshubin.project.generator.commands.WriteFile
 import com.seanshubin.project.generator.core.DependencySpec
+import com.seanshubin.project.generator.core.DeployTarget
 import com.seanshubin.project.generator.core.Preset
 import com.seanshubin.project.generator.core.Project
 import java.nio.file.Path
@@ -42,6 +43,9 @@ class CargoBuildSystemGenerator(
         }
         rejectUnsupported(project.publishToMavenCentral, "publishToMavenCentral") {
             "Crates publish to crates.io, not Maven Central."
+        }
+        rejectUnsupported(project.deployTarget is DeployTarget.Repository, "deployTarget") {
+            "Crates publish to crates.io, not a Maven repository."
         }
         verifyNoCrateShadowsAModule(project)
     }

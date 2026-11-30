@@ -1,6 +1,7 @@
 package com.seanshubin.project.generator.generator
 
 import com.seanshubin.project.generator.commands.Command
+import com.seanshubin.project.generator.core.DeployTarget
 import com.seanshubin.project.generator.core.Project
 
 /**
@@ -31,6 +32,9 @@ class GeneratorImpl(
     private fun validate(project: Project) {
         if (project.publishToMavenCentral && project.developer == null) {
             throw IllegalArgumentException("developer is required when publishToMavenCentral is true")
+        }
+        if (project.publishToMavenCentral && project.deployTarget is DeployTarget.Repository) {
+            throw IllegalArgumentException("publishToMavenCentral is true but deployTarget names a repository; choose one")
         }
         buildSystemGenerator.validate(project)
     }
